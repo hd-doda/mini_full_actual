@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../backend/node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model users {
+  id         String    @id @default(uuid()) @db.Uuid
+  name       String
+  email      String    @unique
+  password   String
+  role       Role
+  status     Status    @default(ACTIVE)
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  sales      sales[]   @relation("OrderProcessedBy")
+}
+
+model customers {
+  id             String   @id @default(uuid())
+  name           String
+  phone          String   @unique
+  email          String?  @unique
+  loyalty_points Int      @default(0)
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  sales          sales[]
+}
+
+model products {
+  id          String   @id @default(uuid())
+  name        String
+  category    String
+  price       Float
+  stock       Int
+  image       String?
+  created_at  DateTime @default(now())
+  
+  salesItems  sale_items[]
+}
+
+model sales {
+  id           String   @id @default(uuid())
+  user_id      String?  @db.Uuid
+  customer_id  String?
+  total_amount Float
+  created_at   DateTime @default(now())
+
+  user        users?     @relation("OrderProcessedBy", fields: [user_id], references: [id], onDelete: SetNull)
+  customer    customers? @relation(fields: [customer_id], references: [id])
+  items       sale_items[]
+}
+
+model sale_items {
+  id         String   @id @default(uuid())
+  sale_id    String
+  product_id String
+  quantity   Int
+  price      Float
+  subtotal   Float
+
+  sale       sales    @relation(fields: [sale_id], references: [id], onDelete: Cascade)
+  product    products @relation(fields: [product_id], references: [id])
+}
+
+enum Role {
+  ADMIN
+  SALES
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+}
